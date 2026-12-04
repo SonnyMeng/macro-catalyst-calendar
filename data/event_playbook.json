@@ -1,0 +1,89 @@
+{
+  "FOMC": {
+    "category": "FOMC Rate Decision",
+    "title": "FOMC Statement & Press Conference",
+    "source": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "default_time_utc": "19:00:00",
+    "consensus_notes": "The Fed raised rates 25bp in September 2026 to 3.75-4.00% and held in October by a 10-2 vote (Cook and Hammack dissenting in favor of a hike). Focus each meeting is on the updated dot plot (at SEP meetings), balance sheet / QT guidance, and the Chair's tone on above-target inflation versus labour market conditions.",
+    "affected_assets": [
+      {
+        "asset": "US Equities (Growth/Long-duration)",
+        "direction": "Negative if hawkish surprise (e.g., another hike signaled)",
+        "rationale": "Higher-for-longer rate guidance raises the discount rate applied to far-out cash flows, compressing valuation multiples most for long-duration growth names (e.g., tech)."
+      },
+      {
+        "asset": "US Treasuries (2Y-10Y)",
+        "direction": "Yields rise if hawkish, fall if dovish",
+        "rationale": "Front-end yields are most sensitive to the policy rate path itself; a hawkish dot plot or statement reprices the expected terminal rate higher."
+      },
+      {
+        "asset": "USD (DXY)",
+        "direction": "Strengthens if hawkish",
+        "rationale": "Higher expected real rate differential vs. other G10 central banks increases carry attractiveness of USD assets."
+      },
+      {
+        "asset": "Gold",
+        "direction": "Weakens if hawkish",
+        "rationale": "Gold is a zero-yield asset; rising real rates increase the opportunity cost of holding it."
+      }
+    ]
+  },
+  "CPI": {
+    "category": "CPI Inflation Report",
+    "title": "Consumer Price Index",
+    "source": "https://www.bls.gov/schedule/news_release/cpi.htm",
+    "default_time_utc": "13:30:00",
+    "consensus_notes": "CPI rose 4.0% y/y in the September 2026 reading, well above the 2% target, with the disinflation path stalled relative to earlier in the year. Core CPI trend and services/shelter components are the key watch items each release, since headline moves are sensitive to volatile categories like energy.",
+    "affected_assets": [
+      {
+        "asset": "US Equities (broad index)",
+        "direction": "Negative if hotter-than-expected print",
+        "rationale": "A hot CPI raises the probability of further Fed tightening, which lifts the discount rate used in equity valuation and signals persistent margin pressure from input costs."
+      },
+      {
+        "asset": "US Treasuries (short end)",
+        "direction": "Yields rise on upside surprise",
+        "rationale": "Front-end yields reprice quickly to reflect a higher expected path for the fed funds rate in response to inflation surprises."
+      },
+      {
+        "asset": "USD (DXY)",
+        "direction": "Strengthens on upside surprise",
+        "rationale": "Higher inflation increases the odds of further hikes, widening expected rate differentials in favour of the dollar."
+      },
+      {
+        "asset": "Gold",
+        "direction": "Mixed: weakens on real-rate repricing, but can rise if seen as inflation hedge",
+        "rationale": "Two offsetting channels: higher nominal/real rates are a headwind, but persistent inflation can support gold demand as a store of value, so the net reaction depends on which channel dominates that day."
+      }
+    ]
+  },
+  "NFP": {
+    "category": "Employment Situation (NFP)",
+    "title": "Employment Situation",
+    "source": "https://www.bls.gov/schedule/news_release/empsit.htm",
+    "default_time_utc": "13:30:00",
+    "consensus_notes": "Unemployment was 4.2% as of the September 2026 reading. Watch non-farm payroll change vs. consensus, the unemployment rate, and average hourly earnings (wage growth) as the key inflation-adjacent signal within the jobs report itself each month.",
+    "affected_assets": [
+      {
+        "asset": "US Equities (cyclicals vs. defensives)",
+        "direction": "Strong payrolls + rising wages can be negative (hawkish read); very weak payrolls can be negative (growth-scare read)",
+        "rationale": "Equities currently react asymmetrically: too-strong a report revives rate-hike fears, while too-weak a report raises recession risk, so the 'goldilocks' reaction is a moderate, in-line print."
+      },
+      {
+        "asset": "US Treasuries",
+        "direction": "Yields rise on strong payrolls/wages, fall on weak data",
+        "rationale": "Strong labour data and wage growth support the case for a tighter policy path, pushing yields up; weak data does the opposite."
+      },
+      {
+        "asset": "USD (DXY)",
+        "direction": "Strengthens on strong report",
+        "rationale": "Strong labour market data supports the case for the Fed to hold or hike further, which is USD-supportive via rate-differential expectations."
+      },
+      {
+        "asset": "Gold",
+        "direction": "Weakens on strong report",
+        "rationale": "A strong jobs report reduces the odds of near-term rate cuts, raising the opportunity cost of holding a non-yielding asset like gold."
+      }
+    ]
+  }
+}

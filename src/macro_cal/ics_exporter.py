@@ -1,95 +1,108 @@
-"""Builds RFC 5545 compliant .ics calendar files from MacroEvent objects.
-
-Implemented with the standard library only (no external 'icalendar' dependency)
-so the project has zero install friction for anyone cloning the repo.
 """
+ics_exporter.py
+----------------
+Builds a valid RFC 5545 .ics file from a list of event dicts produced by
+event_builder.build_events(). Events are plain dicts (not objects), e.g.:
+
+    {
+        "event_id": "FOMC-2026-12-09",
+        "date_utc": "2026-12-09T19:00:00Z",
+        "category": "FOMC Rate Decision",
+        "title": "FOMC Statement & Press Conference",
+        "consensus_notes": "...",
+        "affected_assets": [{"asset": "...", "direction": "...", "rationale": "..."}],
+        "source": "https://...",
+        "fetched_at_utc": "2026-12-04T23:13:43Z",
+    }
+
+Stdlib only, no external dependencies.
+"""
+
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
+import uuid
 
-from .schema import MacroEvent
+DISCLAIMER = (
+    "Educational purposes only. Not investment advice."
+)
 
-_DEFAULT_DURATION = timedelta(hours=1)
-_LINE_LIMIT = 75  # RFC 5545 content line folding limit (excluding CRLF)
 
-
-def _fold(line: str) -> str:
-    """Fold a content line to <=75 octets per the RFC, continuation lines start with a space."""
-    if len(line) <= _LINE_LIMIT:
+def _fold_line(line: str, limit: int = 75) -> str:
+    """RFC 5545 requires lines to be folded at 75 octets, continuation lines
+    start with a single space."""
+    if len(line.encode("utf-8")) <= limit:
         return line
-    chunks = [line[:_LINE_LIMIT]]
-    rest = line[_LINE_LIMIT:]
-    while rest:
-        chunks.append(" " + rest[: _LINE_LIMIT - 1])
-        rest = rest[_LINE_LIMIT - 1 :]
-    return "\r\n".join(chunks)
+    out = []
+    while len(line.encode("utf-8")) > limit:
+        # naive char-based slice is fine for ASCII commentary text
+        out.append(line[:limit])
+        line = " " + line[limit:]
+    out.append(line)
+    return "\r\n".join(out)
 
 
-def _escape(text: str) -> str:
+def _escape_text(text: str) -> str:
     return (
         text.replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\n", "\\n")
+            .replace(";", "\\;")
+            .replace(",", "\\,")
+            .replace("\n", "\\n")
     )
 
 
-def _dt_stamp(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+def _parse_date_utc(date_utc: str) -> datetime:
+    return datetime.strptime(date_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
-def _build_description(event: MacroEvent) -> str:
-    lines = ["EDUCATIONAL USE ONLY — not investment advice.", "", event.consensus_notes, ""]
-    lines.append("Cross-asset impact:")
-    for a in event.affected_assets:
-        lines.append(f"- {a.asset} ({a.direction}): {a.rationale}")
-    lines.append("")
-    lines.append("Key watch items:")
-    for item in event.key_watch_items:
-        lines.append(f"- {item}")
-    lines.append("")
-    lines.append(f"Repo: github.com/<your-username>/macro-catalyst-calendar ({event.event_id})")
+def _build_description(event: dict) -> str:
+    lines = [DISCLAIMER, "", event.get("consensus_notes", "")]
+    for a in event.get("affected_assets", []):
+        lines.append(f"- {a['asset']}: {a['direction']} -- {a.get('rationale', '')}")
+    source = event.get("source")
+    if source:
+        lines.append(f"\nSource: {source} (fetched_at_utc: {event.get('fetched_at_utc', 'n/a')})")
     return "\n".join(lines)
 
 
-def event_to_vevent(event: MacroEvent, now: datetime | None = None) -> str:
+def event_to_vevent(event: dict, now: datetime | None = None) -> str:
     now = now or datetime.now(timezone.utc)
-    dtstart = event.date_utc
-    dtend = dtstart + _DEFAULT_DURATION
-    description = _escape(_build_description(event))
-    summary = _escape(f"[{event.category}] {event.title}")
+    dtstart = _parse_date_utc(event["date_utc"])
+    dtstamp = now.strftime("%Y%m%dT%H%M%SZ")
+    dtstart_str = dtstart.strftime("%Y%m%dT%H%M%SZ")
 
-    raw_lines = [
+    uid = f"{event['event_id']}@macro-catalyst-calendar"
+    summary = _escape_text(f"{event['category']}: {event['title']}")
+    description = _escape_text(_build_description(event))
+
+    lines = [
         "BEGIN:VEVENT",
-        f"UID:{event.event_id}@macro-catalyst-calendar",
-        f"DTSTAMP:{_dt_stamp(now)}",
-        f"DTSTART:{_dt_stamp(dtstart)}",
-        f"DTEND:{_dt_stamp(dtend)}",
+        f"UID:{uid}",
+        f"DTSTAMP:{dtstamp}",
+        f"DTSTART:{dtstart_str}",
         f"SUMMARY:{summary}",
         f"DESCRIPTION:{description}",
-        f"CATEGORIES:{_escape(event.category)}",
-        f"LOCATION:{_escape(event.country)}",
         "END:VEVENT",
     ]
-    return "\r\n".join(_fold(line) for line in raw_lines)
+    return "\r\n".join(_fold_line(l) for l in lines)
 
 
-def events_to_ics(events: list[MacroEvent], calendar_name: str = "Macro Catalyst Calendar") -> str:
-    """Render a full VCALENDAR document for a list of events."""
+def events_to_ics(events: list[dict], calendar_name: str = "Macro Catalyst Calendar") -> str:
     now = datetime.now(timezone.utc)
     header = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//macro-catalyst-calendar//EN",
+        f"X-WR-CALNAME:{_escape_text(calendar_name)}",
         "CALSCALE:GREGORIAN",
-        f"X-WR-CALNAME:{_escape(calendar_name)}",
     ]
     body = [event_to_vevent(e, now=now) for e in events]
     footer = ["END:VCALENDAR"]
+
     return "\r\n".join(header) + "\r\n" + "\r\n".join(body) + "\r\n" + "\r\n".join(footer) + "\r\n"
 
 
-def write_ics(events: list[MacroEvent], path: str, calendar_name: str = "Macro Catalyst Calendar") -> None:
+def write_ics(events: list[dict], path: str, calendar_name: str = "Macro Catalyst Calendar") -> None:
     content = events_to_ics(events, calendar_name=calendar_name)
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(content)

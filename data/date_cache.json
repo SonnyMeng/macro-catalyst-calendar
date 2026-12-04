@@ -1,0 +1,37 @@
+{
+  "FOMC": {
+    "series": "FOMC",
+    "dates_utc": [
+      "2026-12-09",
+      "2027-01-26",
+      "2027-01-27",
+      "2027-03-17",
+      "2027-04-28",
+      "2027-06-09",
+      "2027-07-28",
+      "2027-09-15",
+      "2027-10-27",
+      "2027-11-17"
+    ],
+    "source_url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "fetched_at_utc": "2026-12-04T20:06:31.483113+00:00",
+    "ok": true,
+    "note": ""
+  },
+  "CPI": {
+    "series": "CPI",
+    "dates_utc": [],
+    "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm",
+    "fetched_at_utc": "2026-12-04T19:59:30.450857+00:00",
+    "ok": false,
+    "note": "live fetch failed (network fetch failed); cached dates have all passed \u2014 no future dates available"
+  },
+  "NFP": {
+    "series": "NFP",
+    "dates_utc": [],
+    "source_url": "https://www.bls.gov/schedule/news_release/empsit.htm",
+    "fetched_at_utc": "2026-12-04T19:59:30.506368+00:00",
+    "ok": false,
+    "note": "live fetch failed (network fetch failed); cached dates have all passed \u2014 no future dates available"
+  }
+}

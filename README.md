@@ -1,40 +1,57 @@
-> **Disclaimer:** This project and all associated commentary, event calendars, and historical analysis are provided strictly for **educational and informational purposes** and do **not** constitute investment, financial, legal, or trading advice.
+**Disclaimer: This project and all associated commentary, event calendars, and historical analysis are provided strictly for educational and informational purposes and do not constitute investment, financial, legal, or trading advice.**
 
-# Macro Catalyst Calendar
+# macro-catalyst-calendar
 
-Open-source macroeconomic event tracker (FOMC, CPI, NFP, GDP) that generates desktop-ready `.ics` calendars with structured cross-asset impact commentary across equities, rates, FX, and commodities.
+Open-source macroeconomic event tracker (FOMC, CPI, NFP, GDP, PCE, Retail
+Sales) that generates a desktop-importable `.ics` calendar with cross-asset
+impact commentary for each event: what the market is watching, and how
+equities, rates, USD, and gold typically react on a hawkish/dovish or
+hot/cool surprise.
 
-Every event comes with:
-- **Consensus framing** — what the market is pricing in and what actually counts as a "surprise"
-- **Asset-by-asset transmission logic** — *why* equities, rates, USD, or gold move the way they do, not just a direction guess
-- **Key watch items** — the sub-components that typically matter more than the headline number
+Built for personal use tracking macro catalysts for equity research, and
+as an open-source portfolio project.
 
-## Why this exists
+## How it works
 
-Most "economic calendar" tools just list dates. This project focuses on the **transmission mechanism**: how a release moves from a data print → changed rate expectations → discount rates / real yields / USD → specific asset classes. Each event file is schema-validated so the dataset stays structured and extensible rather than a pile of unstructured notes.
+Event **dates** and event **commentary** are deliberately kept separate and
+combined only at export time:
 
-## Quickstart
+| Piece | File | What it does |
+|---|---|---|
+| Live dates | `src/macro_cal/fetchers.py` | Fetches upcoming dates from each release's primary source: FOMC meetings from the Federal Reserve, CPI/NFP from the BLS, GDP/PCE from the BEA, and Retail Sales from the Census Bureau. Caches results to `data/date_cache.json` with a `fetched_at_utc` timestamp. Falls back to the cache if a live fetch fails. Always filters out any date that has already passed. |
+| Static commentary | `data/event_playbook.json` | One entry per event *series* (FOMC, CPI, NFP, GDP, PCE, Retail Sales) — title, what the market is watching, and the asset-impact rationale (equities, Treasuries, USD, gold). No dates here, so it never goes stale. |
+| Merge | `src/macro_cal/event_builder.py` | Joins live dates with playbook commentary to build the actual list of upcoming events. |
+| Export | `src/macro_cal/ics_exporter.py` | Writes a standard RFC 5545 `.ics` file, importable into Outlook, Apple Calendar, or Google Calendar, with the commentary embedded in each event's description. |
+| CLI | `src/macro_cal/cli.py` | Ties it together: refresh, filter, export. |
+
+This means **no file needs manual date edits, ever.** Dates are fetched or
+read from cache at run time; commentary is written once per event series
+and reused automatically for every future occurrence.
+
+## Usage
 
 ```bash
-git clone https://github.com/<your-username>/macro-catalyst-calendar.git
-cd macro-catalyst-calendar
-pip install -e ".[dev]"
+# Re-fetch live dates from the Fed/BLS, then export the next 365 days to .ics
+python -m macro_cal.cli --refresh --next 365 --export-ics data/exports/macro_calendar.ics
 
-# Show upcoming events in the next 30 days
-python -m macro_cal --next 30
+# View upcoming events without re-fetching (uses the existing cache)
+python -m macro_cal.cli --next 30
 
-# Filter by category or asset
-python -m macro_cal --category "CPI"
-python -m macro_cal --asset "Gold"
-
-# Export a downloadable calendar (double-click to import into Apple/Google/Outlook Calendar)
-python -m macro_cal --next 90 --export-ics data/exports/upcoming.ics
+# Filter by category or affected asset
+python -m macro_cal.cli --category CPI
+python -m macro_cal.cli --asset Gold
 ```
 
-Run tests:
-```bash
-pytest
-```
+### Importing the calendar
+- **Outlook (Windows):** File → Open & Export → Import/Export → Import an
+  iCalendar (.ics) file → select `data/exports/macro_calendar.ics` → import
+  as a new, separate calendar.
+- **Apple Calendar:** email yourself the `.ics` file and open it on an
+  iPhone/Mac, or sync via iCloud for Windows and import into that calendar
+  account in Outlook.
+- **Notion Calendar:** connect your Outlook/iCloud account under "Add
+  calendar account" — events then appear automatically, no direct `.ics`
+  upload needed.
 
 ## Repository structure
 
@@ -43,45 +60,51 @@ macro-catalyst-calendar/
 ├── README.md
 ├── pyproject.toml
 ├── data/
-│   ├── events_seed.json     # Structured macro events & asset-impact playbooks
-│   └── exports/             # Generated .ics files
+│   ├── event_playbook.json     # static commentary, no dates
+│   ├── date_cache.json         # live-fetched dates + fetched_at_utc timestamp
+│   └── exports/
+│       └── macro_calendar.ics  # generated output, importable into any calendar app
 ├── src/macro_cal/
-│   ├── schema.py            # Event & asset-impact validation
-│   ├── ics_exporter.py      # RFC 5545 .ics builder (stdlib only, no dependencies)
-│   └── cli.py               # Command-line interface
+│   ├── fetchers.py             # live date fetching (Fed, BLS, BEA, Census) + caching + future-only filter
+│   ├── event_builder.py        # merges live dates with playbook commentary
+│   ├── ics_exporter.py         # builds the .ics file
+│   ├── schema.py               # event validation
+│   └── cli.py                  # command-line entry point
 └── tests/
     └── test_schema_and_ics.py
 ```
 
-## Event schema
+## Known limitations
 
-Each event in `data/events_seed.json` follows this shape:
-
-```json
-{
-  "event_id": "FOMC-2026-01-28",
-  "date_utc": "2026-01-28T19:00:00Z",
-  "country": "US",
-  "category": "FOMC Rate Decision",
-  "title": "FOMC Statement & Press Conference",
-  "consensus_notes": "What the market is pricing and what counts as a surprise",
-  "affected_assets": [
-    { "asset": "US Equities (Growth)", "direction": "Negative if hawkish", "rationale": "..." }
-  ],
-  "key_watch_items": ["Dot plot median", "QT pace", "Press conference tone"]
-}
-```
-
-All events are validated against this schema (`schema.py`) before export — malformed entries fail loudly with a specific error rather than silently producing a broken calendar.
-
-## Roadmap / known limitations
-
-- **Current scope:** a small, hand-curated seed set (FOMC, CPI, NFP) with manually written transmission logic — not yet a full automated feed of every release.
-- **Not yet implemented:** historical event-window return backtests against SPY/TLT/GLD/UUP to empirically check whether the stated "typical" reaction actually held historically.
-- **Known nuance acknowledged, not yet modelled:** reactions are regime-dependent (e.g., "bad news is good news" when markets expect rate cuts); the current commentary notes this qualitatively but does not yet detect regime automatically.
-- **Desktop app:** currently a CLI + `.ics` export; a lightweight local UI (e.g., Streamlit) is a planned next step.
-
-Contributions and event-data corrections are welcome via pull request — please keep the educational disclaimer intact in any derivative files.
+- `fetchers.py` parses HTML from the Fed and BLS websites, since neither
+  publishes a stable public JSON API. This is fragile by nature — if either
+  site redesigns its page, the parser may need updating. The cache +
+  timestamp + fallback pattern exists specifically to degrade gracefully
+  when a fetch fails, rather than crashing or silently serving bad data.
+- Currently covers six event series (FOMC, CPI, NFP, GDP, PCE, Retail
+  Sales). ISM/PMI and Jobless Claims are natural next additions — each
+  just needs a fetch function and a playbook entry.
+- **BLS (CPI, NFP) currently returns `403 Forbidden`** on live fetch — the
+  BLS website appears to block the request more aggressively than the
+  Fed/BEA/Census pages do. The CLI logs this clearly as a warning and
+  falls back to the cache rather than failing silently; fixing the live
+  fetch (likely via request headers or an alternate endpoint) is an open
+  issue.
+- **GDP and PCE fetch status is unverified** — in the latest run neither
+  appeared in the output (not even as an error), which suggests the BEA
+  parser may be matching zero rows rather than throwing a visible warning.
+  This needs debugging: either the keyword matching against the BEA
+  schedule page needs adjusting, or fetch failures there should be made
+  to log as loudly as the BLS 403s do.
+- Asset-impact commentary describes typical historical transmission
+  mechanisms, not a backtested or statistically validated signal. A
+  historical event-window return study (e.g., SPY/TLT/GLD/UUP reactions
+  around past releases) is a planned addition to ground the commentary in
+  data rather than narrative alone.
+- "Hawkish/dovish" and "hot/cool" framing is necessarily simplified —
+  real market reactions depend on surprise relative to consensus, not the
+  headline number in isolation, and on the broader regime (e.g., growth
+  scares vs. inflation scares reverse some of these relationships).
 
 ## License
 

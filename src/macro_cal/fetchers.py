@@ -40,6 +40,16 @@ FOMC_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
 CPI_URL = "https://www.bls.gov/schedule/news_release/cpi.htm"
 NFP_URL = "https://www.bls.gov/schedule/news_release/empsit.htm"
 
+# BEA publishes GDP and "Personal Income and Outlays" (which contains the
+# PCE price index -- the Fed's preferred inflation gauge) on the SAME
+# schedule page, one row per release, for the current year and next year.
+BEA_THIS_YEAR_URL = "https://www.bea.gov/news/schedule"
+BEA_NEXT_YEAR_URL = "https://www.bea.gov/news/schedule/next-year"
+
+# Census publishes Advance Retail Sales (bundled into "Advance Economic
+# Indicators") on a simple month/release-date table, 12+ months ahead.
+RETAIL_SALES_URL = "https://www.census.gov/econ/indicators/release_schedule.html"
+
 HEADERS = {
     # BLS returns 403 Forbidden to generic/python User-Agents. Identify as a
     # real browser (still truthful: this is a desktop fetch, not a bot farm)
@@ -182,11 +192,114 @@ def fetch_bls_dates(url: str, series_name: str) -> FetchResult:
     return FetchResult(series_name, dates, url, now, ok=True)
 
 
+def fetch_bea_dates(release_keyword: str, series_name: str) -> FetchResult:
+    """
+    Parses BEA's schedule pages (current year + next year), which render
+    each row roughly as "January 288:30 AM  News  GDP (Advance Estimate), ..."
+    -- i.e. month/day glued directly to the release time with no separator.
+    We anchor on the trailing "H:MM AM/PM" to split the date from the title,
+    then only keep rows whose release-title text contains `release_keyword`
+    (e.g. "GDP" or "Personal Income and Outlays" for PCE).
+    """
+    now = datetime.now(timezone.utc).isoformat()
+    combined_text = ""
+    for url in (BEA_THIS_YEAR_URL, BEA_NEXT_YEAR_URL):
+        html = _get(url)
+        if html is None:
+            return FetchResult(series_name, [], url, now, ok=False,
+                                note=f"network fetch failed for {url}")
+        combined_text += "\n" + re.sub(r"<[^>]+>", " ", html)
+
+    # Find every (date-string, year-heading-in-scope) pair alongside the
+    # release title that follows it on the same logical row.
+    time_anchor = re.compile(rf"({MONTHS})\s+(\d{{1,2}})(?:[1-9]|1[0-2]):\d{{2}}\s*[AP]M")
+
+    # IMPORTANT: the year heading must be matched as a standalone line
+    # (e.g. "Year 2027" as a table header), anchored to start-of-line.
+    # Without the (?m)^...$ anchor this also matches "Year 2026" embedded
+    # inside release titles like "...4th Quarter and Year 2026", which
+    # would silently corrupt every date after it with the wrong year.
+    year_positions = [(m.start(), int(m.group(1)))
+                      for m in re.finditer(r"(?m)^\s*Year\s+(20\d{2})\s*$", combined_text)]
+
+    def year_for_position(pos: int) -> Optional[int]:
+        candidate = None
+        for ypos, yval in year_positions:
+            if ypos <= pos:
+                candidate = yval
+            else:
+                break
+        return candidate
+
+    dates: list[str] = []
+    for m in time_anchor.finditer(combined_text):
+        month_name, day = m.group(1), m.group(2)
+        year = year_for_position(m.start())
+        if year is None:
+            continue
+        # Only look at text up to the NEXT newline (i.e. this row only).
+        # A fixed character-count window would bleed into the next row's
+        # title and cause false keyword matches (verified in testing).
+        rest = combined_text[m.end():]
+        nl = rest.find("\n")
+        window = rest if nl == -1 else rest[:nl]
+        if release_keyword.lower() not in window.lower():
+            continue
+        try:
+            dt = datetime.strptime(f"{month_name} {day} {year}", "%B %d %Y")
+            dates.append(dt.date().isoformat())
+        except ValueError:
+            continue
+
+    dates = _future_only(dates)
+    if not dates:
+        return FetchResult(series_name, [], BEA_THIS_YEAR_URL, now, ok=False,
+                            note=f"parsed BEA pages but found no future "
+                                 f"'{release_keyword}' dates — site structure "
+                                 f"may have changed")
+    return FetchResult(series_name, dates, BEA_THIS_YEAR_URL, now, ok=True)
+
+
+def fetch_retail_sales_dates() -> FetchResult:
+    """
+    Census's Advance Economic Indicators page is a plain table:
+    "September 2026   October 28, 2026   WED" per row. We just need the
+    release-date column (2nd), matched by the "Month D, YYYY" pattern.
+    """
+    html = _get(RETAIL_SALES_URL)
+    now = datetime.now(timezone.utc).isoformat()
+
+    if html is None:
+        return FetchResult("RETAIL_SALES", [], RETAIL_SALES_URL, now, ok=False,
+                            note="network fetch failed")
+
+    text = re.sub(r"<[^>]+>", " ", html)
+    pattern = rf"({MONTHS})\s+(\d{{1,2}}),\s*(20\d{{2}})"
+    dates: list[str] = []
+    for match in re.finditer(pattern, text):
+        month_name, day, year = match.groups()
+        try:
+            dt = datetime.strptime(f"{month_name} {day} {year}", "%B %d %Y")
+            dates.append(dt.date().isoformat())
+        except ValueError:
+            continue
+
+    dates = _future_only(dates)
+    if not dates:
+        return FetchResult("RETAIL_SALES", [], RETAIL_SALES_URL, now, ok=False,
+                            note="parsed page but found no future dates — "
+                                 "site structure may have changed")
+    return FetchResult("RETAIL_SALES", dates, RETAIL_SALES_URL, now, ok=True)
+
+
 def fetch_all() -> dict:
     return {
         "FOMC": asdict(fetch_fomc_dates()),
         "CPI": asdict(fetch_bls_dates(CPI_URL, "CPI")),
         "NFP": asdict(fetch_bls_dates(NFP_URL, "NFP")),
+        "GDP": asdict(fetch_bea_dates("GDP", "GDP")),
+        "PCE": asdict(fetch_bea_dates("Personal Income and Outlays", "PCE")),
+        "RETAIL_SALES": asdict(fetch_retail_sales_dates()),
     }
 
 

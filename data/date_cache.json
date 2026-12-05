@@ -14,7 +14,7 @@
       "2027-11-17"
     ],
     "source_url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-    "fetched_at_utc": "2026-12-04T23:20:20.872541+00:00",
+    "fetched_at_utc": "2026-12-05T10:08:57.820811+00:00",
     "ok": true,
     "note": ""
   },
@@ -33,5 +33,43 @@
     "fetched_at_utc": "2026-12-04T19:59:30.506368+00:00",
     "ok": false,
     "note": "live fetch failed (network fetch failed); cached dates have all passed \u2014 no future dates available"
+  },
+  "GDP": {
+    "series": "GDP",
+    "dates_utc": [],
+    "source_url": "https://www.bea.gov/news/schedule",
+    "fetched_at_utc": "2026-12-05T10:05:59.711149+00:00",
+    "ok": false,
+    "note": "live fetch failed (parsed BEA pages but found no future 'GDP' dates \u2014 site structure may have changed); cached dates have all passed \u2014 no future dates available"
+  },
+  "PCE": {
+    "series": "PCE",
+    "dates_utc": [],
+    "source_url": "https://www.bea.gov/news/schedule",
+    "fetched_at_utc": "2026-12-05T10:06:00.984443+00:00",
+    "ok": false,
+    "note": "live fetch failed (parsed BEA pages but found no future 'Personal Income and Outlays' dates \u2014 site structure may have changed); cached dates have all passed \u2014 no future dates available"
+  },
+  "RETAIL_SALES": {
+    "series": "RETAIL_SALES",
+    "dates_utc": [
+      "2026-12-28",
+      "2027-01-27",
+      "2027-02-26",
+      "2027-03-26",
+      "2027-04-28",
+      "2027-05-28",
+      "2027-06-28",
+      "2027-07-28",
+      "2027-08-27",
+      "2027-09-30",
+      "2027-10-27",
+      "2027-11-26",
+      "2027-12-27"
+    ],
+    "source_url": "https://www.census.gov/econ/indicators/release_schedule.html",
+    "fetched_at_utc": "2026-12-05T10:09:00.417733+00:00",
+    "ok": true,
+    "note": ""
   }
 }

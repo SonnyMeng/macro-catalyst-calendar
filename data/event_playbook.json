@@ -85,5 +85,93 @@
         "rationale": "A strong jobs report reduces the odds of near-term rate cuts, raising the opportunity cost of holding a non-yielding asset like gold."
       }
     ]
+  },
+  "GDP": {
+    "category": "GDP Growth",
+    "title": "Gross Domestic Product (Advance/Second/Third Estimate)",
+    "source": "https://www.bea.gov/news/schedule",
+    "default_time_utc": "13:30:00",
+    "consensus_notes": "BEA publishes three successive estimates per quarter (Advance, Second, Third) as more complete source data arrives. The Advance estimate carries the largest surprise potential since it is based on the most incomplete data; later estimates mainly matter for revisions to components like consumer spending and corporate profits.",
+    "affected_assets": [
+      {
+        "asset": "US Equities (cyclicals vs. growth)",
+        "direction": "Positive on above-consensus growth without inflation overshoot; negative on a sharp growth miss",
+        "rationale": "Stronger-than-expected GDP supports earnings expectations for cyclical/value sectors, but if growth is seen as reinforcing an already-hawkish Fed stance, the net equity reaction can flip negative via the discount-rate channel."
+      },
+      {
+        "asset": "US Treasuries",
+        "direction": "Yields rise on strong growth, fall on weak growth",
+        "rationale": "Stronger real growth raises the neutral rate implied by the economy's capacity, pushing yields up; a growth miss raises recession-hedge demand for duration, pulling yields down."
+      },
+      {
+        "asset": "USD (DXY)",
+        "direction": "Strengthens on strong growth surprise",
+        "rationale": "Relatively stronger US growth versus other G10 economies supports capital inflows and a higher relative rate path, both USD-supportive."
+      },
+      {
+        "asset": "Gold",
+        "direction": "Weakens on strong growth (real-rate channel), can rise on a growth scare",
+        "rationale": "Strong GDP typically firms real yields (headwind for a zero-yield asset), while a sharp downside miss can lift gold on safe-haven/recession-hedge demand."
+      }
+    ]
+  },
+  "PCE": {
+    "category": "PCE Inflation (Fed's Preferred Gauge)",
+    "title": "Personal Income and Outlays (PCE Price Index)",
+    "source": "https://www.bea.gov/news/schedule",
+    "default_time_utc": "13:30:00",
+    "consensus_notes": "The PCE price index (and core PCE, excluding food/energy) is the Fed's explicitly stated preferred inflation measure for its 2% target, distinct from CPI due to differences in weighting and substitution methodology. Released alongside Personal Income and Personal Spending, so wage/consumption trends are visible in the same report.",
+    "affected_assets": [
+      {
+        "asset": "US Equities (broad index)",
+        "direction": "Negative if core PCE runs hot vs. consensus",
+        "rationale": "Since the Fed targets PCE directly (not CPI), a hot core PCE print has a more direct read-through to the expected policy path than most other inflation data, raising the discount rate applied to equity cash flows."
+      },
+      {
+        "asset": "US Treasuries (2Y-10Y)",
+        "direction": "Yields rise on hot core PCE, fall on cool print",
+        "rationale": "As the Fed's targeted measure, surprises here move rate-cut/hike probabilities more directly than CPI, repricing the front end of the curve quickly."
+      },
+      {
+        "asset": "USD (DXY)",
+        "direction": "Strengthens on hot core PCE",
+        "rationale": "A hot reading on the Fed's own preferred gauge reduces the odds of near-term easing, supporting rate-differential-driven USD demand."
+      },
+      {
+        "asset": "Gold",
+        "direction": "Weakens on hot core PCE",
+        "rationale": "Higher expected real rates from a hawkish PCE surprise raise the opportunity cost of holding a non-yielding asset."
+      }
+    ]
+  },
+  "RETAIL_SALES": {
+    "category": "Consumer Spending",
+    "title": "Advance Monthly Retail Trade Report (Retail Sales)",
+    "source": "https://www.census.gov/econ/indicators/release_schedule.html",
+    "default_time_utc": "13:30:00",
+    "consensus_notes": "Retail sales is a timely, high-frequency proxy for consumer spending strength (the largest component of US GDP), released well before the full GDP report for the same period. The 'control group' subcomponent (ex-autos, gas, building materials, food services) feeds directly into GDP consumption estimates and is watched closely by rates traders.",
+    "affected_assets": [
+      {
+        "asset": "US Equities (Consumer Discretionary)",
+        "direction": "Positive on strong control-group print, negative on a miss",
+        "rationale": "Consumer discretionary earnings are directly tied to household spending strength; a strong print supports near-term revenue/earnings expectations for retailers and discretionary names specifically."
+      },
+      {
+        "asset": "US Treasuries",
+        "direction": "Yields rise on a strong beat, fall on a miss",
+        "rationale": "Strong consumer spending is a key input to the Fed's growth/inflation outlook; a hot print can delay expected rate cuts, pushing yields higher."
+      },
+      {
+        "asset": "USD (DXY)",
+        "direction": "Strengthens on a strong beat",
+        "rationale": "Resilient consumer spending supports the broader US growth narrative relative to other economies, reinforcing capital-inflow and rate-differential USD support."
+      },
+      {
+        "asset": "Gold",
+        "direction": "Weakens on a strong beat (growth/real-rate channel)",
+        "rationale": "A resilient consumer reduces near-term recession/rate-cut odds, raising real yields and the opportunity cost of holding gold."
+      }
+    ]
   }
 }
+
